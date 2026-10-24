@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Smart Libraries</title>
+</head>
+<body>
+    <div id="SmartLibrariesConfigPage"
+         data-role="page"
+         class="page type-interior pluginConfigurationPage"
+         data-require="emby-input,emby-button,emby-checkbox,emby-select">
+        <style>
+            #SmartLibrariesConfigPage .sl-card { padding: 1em; margin-bottom: 1em; border-radius: 0.3em; background: rgba(128, 128, 128, 0.12); }
+            #SmartLibrariesConfigPage .sl-card-header { display: flex; align-items: center; gap: 0.75em; flex-wrap: wrap; }
+            #SmartLibrariesConfigPage .sl-card-name { font-size: 1.2em; font-weight: bold; flex: 1; }
+            #SmartLibrariesConfigPage .sl-card-detail { margin: 0.3em 0; opacity: 0.85; }
+            #SmartLibrariesConfigPage .sl-status { padding: 0.15em 0.6em; border-radius: 1em; font-size: 0.85em; }
+            #SmartLibrariesConfigPage .sl-status-active { background: #2e7d32; color: #fff; }
+            #SmartLibrariesConfigPage .sl-status-inactive { background: #616161; color: #fff; }
+            #SmartLibrariesConfigPage .sl-status-pending { background: #b87800; color: #fff; }
+            #SmartLibrariesConfigPage .sl-chips { display: flex; flex-wrap: wrap; gap: 0.4em; margin: 0.5em 0; }
+            #SmartLibrariesConfigPage .sl-chip { display: inline-flex; align-items: center; gap: 0.3em; padding: 0.2em 0.4em 0.2em 0.7em; border-radius: 1em; background: rgba(128, 128, 128, 0.3); }
+            #SmartLibrariesConfigPage .sl-chip button { border: none; background: none; color: inherit; cursor: pointer; font-size: 1.1em; padding: 0 0.3em; }
+            #SmartLibrariesConfigPage .sl-row { display: flex; gap: 1em; flex-wrap: wrap; }
+            #SmartLibrariesConfigPage .sl-row > .selectContainer { flex: 1; min-width: 8em; }
+            #SmartLibrariesConfigPage .sl-tag-entry { display: flex; gap: 0.5em; align-items: flex-end; }
+            #SmartLibrariesConfigPage .sl-tag-entry .inputContainer { flex: 1; margin-bottom: 0; }
+            #SmartLibrariesConfigPage .sl-image-preview { max-width: 100%; width: 24em; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 0.3em; background: rgba(128, 128, 128, 0.2); display: block; margin: 0.5em 0; }
+            #SmartLibrariesConfigPage .sl-buttons { display: flex; gap: 0.5em; flex-wrap: wrap; }
+            #SmartLibrariesConfigPage .sl-buttons .emby-button { margin: 0; }
+        </style>
+
+        <div data-role="content">
+            <div class="content-primary">
+
+                <div id="slListView">
+                    <div class="sectionTitleContainer flex align-items-center">
+                        <h2 class="sectionTitle">Smart Libraries</h2>
+                    </div>
+                    <p class="fieldDescription">
+                        Each smart library appears as its own library for users, showing the movies and shows that carry any of its tags.
+                        Changes take effect when clients next reload their library list.
+                    </p>
+                    <div id="slList"></div>
+                    <button is="emby-button" type="button" id="slAdd" class="raised button-submit emby-button">
+                        <span>Add smart library</span>
+                    </button>
+                </div>
+
+                <form id="slEditForm" class="hide">
+                    <div class="sectionTitleContainer flex align-items-center">
+                        <h2 class="sectionTitle" id="slEditTitle">Smart library</h2>
+                    </div>
+
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="slName">Name</label>
+                        <input id="slName" type="text" is="emby-input" required maxlength="100" />
+                        <div class="fieldDescription">Shown to users as the library name, e.g. Halloween.</div>
+                    </div>
+
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input id="slEnabled" type="checkbox" is="emby-checkbox" />
+                            <span>Enabled</span>
+                        </label>
+                        <div class="fieldDescription">When disabled, the library is hidden from everyone.</div>
+                    </div>
+
+                    <h3>Tags</h3>
+                    <div class="fieldDescription">Movies and shows with any of these tags appear in the library. Pick from tags already in your library.</div>
+                    <div class="sl-chips" id="slTagChips"></div>
+                    <div class="sl-tag-entry">
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="slTagInput">Add tag</label>
+                            <input id="slTagInput" type="text" is="emby-input" list="slTagOptions" autocomplete="off" />
+                            <datalist id="slTagOptions"></datalist>
+                        </div>
+                        <button is="emby-button" type="button" id="slTagAdd" class="raised emby-button"><span>Add</span></button>
+                    </div>
+
+                    <h3>Schedule</h3>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input id="slScheduleEnabled" type="checkbox" is="emby-checkbox" />
+                            <span>Only show between these dates each year</span>
+                        </label>
+                        <div class="fieldDescription">Uses the server's local date. Both dates are included. The range may wrap the year end, e.g. 15 December to 6 January.</div>
+                    </div>
+                    <div id="slScheduleFields">
+                        <div class="sl-row">
+                            <div class="selectContainer">
+                                <label class="selectLabel" for="slStartMonth">From month</label>
+                                <select id="slStartMonth" is="emby-select"></select>
+                            </div>
+                            <div class="selectContainer">
+                                <label class="selectLabel" for="slStartDay">From day</label>
+                                <select id="slStartDay" is="emby-select"></select>
+                            </div>
+                        </div>
+                        <div class="sl-row">
+                            <div class="selectContainer">
+                                <label class="selectLabel" for="slEndMonth">To month</label>
+                                <select id="slEndMonth" is="emby-select"></select>
+                            </div>
+                            <div class="selectContainer">
+                                <label class="selectLabel" for="slEndDay">To day</label>
+                                <select id="slEndDay" is="emby-select"></select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <h3>Users</h3>
+                    <div class="fieldDescription">Leave all unticked to show the library to every user.</div>
+                    <div id="slUsers" class="checkboxList paperList" style="padding: 0.5em 1em;"></div>
+
+                    <h3>Cover image</h3>
+                    <div id="slImageUnavailable" class="fieldDescription">Save the library first to set its cover image.</div>
+                    <div id="slImageSection" class="hide">
+                        <img id="slImagePreview" class="sl-image-preview" alt="" />
+                        <div id="slImageDescription" class="fieldDescription"></div>
+                        <div class="inputContainer">
+                            <input id="slImageFile" type="file" accept="image/jpeg,image/png,image/webp" />
+                        </div>
+                        <div class="sl-buttons">
+                            <button is="emby-button" type="button" id="slImageUpload" class="raised emby-button"><span>Upload image</span></button>
+                            <button is="emby-button" type="button" id="slImageRemove" class="raised emby-button"><span>Use artwork from items</span></button>
+                        </div>
+                    </div>
+
+                    <br />
+                    <div class="sl-buttons">
+                        <button is="emby-button" type="submit" class="raised button-submit emby-button"><span>Save</span></button>
+                        <button is="emby-button" type="button" id="slCancel" class="raised button-cancel emby-button"><span>Cancel</span></button>
+                    </div>
+                </form>
+
+            </div>
+        </div>
+
+        <script type="text/javascript">
+            (function () {
+                'use strict';
+
+                var pluginId = 'f8efb833-3907-442c-a783-c922fc9a7d08';
+                var monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+                var daysInMonth = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
+                var page = document.getElementById('SmartLibrariesConfigPage');
+                var config = null;
+                var statuses = {};
+                var users = [];
+                var availableTags = [];
+                var editing = null;
+                var editingTags = [];
+                var refreshTimers = [];
+
+                function $(id) {
+                    return page.querySelector('#' + id);
+                }
+
+                function normalizeId(id) {
+                    return (id || '').replace(/-/g, '').toLowerCase();
+                }
+
+                function newGuid() {
+                    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+                        var r = Math.random() * 16 | 0;
+                        return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+                    });
+                }
+
+                function el(tag, className, text) {
+                    var node = document.createElement(tag);
+                    if (className) {
+                        node.className = className;
+                    }
+
+                    if (text !== undefined) {
+                        node.textContent = text;
+                    }
+
+                    return node;
+                }
+
+                function formatDate(month, day) {
+                    return day + ' ' + monthNames[month - 1];
+                }
+
+                function describeUsers(userIds) {
+                    if (!userIds || userIds.length === 0) {
+                        return 'All users';
+                    }
+
+                    return userIds.map(function (id) {
+                        var user = users.find(function (u) { return normalizeId(u.Id) === normalizeId(id); });
+                        return user ? user.Name : 'Unknown user';
+                    }).join(', ');
+                }
+
+                function statusFor(library) {
+                    var status = statuses[normalizeId(library.Id)];
+                    if (!status || !status.PlaceholderId) {
+                        return { text: 'Being created', className: 'sl-status-pending' };
+                    }
+
+                    if (status.IsActive) {
+                        return { text: 'Visible', className: 'sl-status-active' };
+                    }
+
+                    return { text: library.Enabled ? 'Outside schedule' : 'Disabled', className: 'sl-status-inactive' };
+                }
+
+                function loadStatuses() {
+                    return ApiClient.getJSON(ApiClient.getUrl('SmartLibraries/Status')).then(function (result) {
+                        statuses = {};
+                        result.forEach(function (s) {
+                            statuses[normalizeId(s.Id)] = s;
+                        });
+                    });
+                }
+
+                function loadAll() {
+                    Dashboard.showLoadingMsg();
+                    return Promise.all([
+                        ApiClient.getPluginConfiguration(pluginId),
+                        ApiClient.getUsers(),
+                        ApiClient.getJSON(ApiClient.getUrl('SmartLibraries/Tags')),
+                        loadStatuses()
+                    ]).then(function (results) {
+                        config = results[0];
+                        config.SmartLibraries = config.SmartLibraries || [];
+                        users = results[1];
+                        availableTags = results[2] || [];
+                        renderList();
+                        Dashboard.hideLoadingMsg();
+                    }).catch(function () {
+                        Dashboard.hideLoadingMsg();
+                        Dashboard.alert('Failed to load Smart Libraries settings.');
+                    });
+                }
+
+                function scheduleStatusRefresh() {
+                    // Libraries are created and renamed in the background after saving.
+                    refreshTimers.forEach(clearTimeout);
+                    refreshTimers = [2000, 6000, 15000].map(function (delay) {
+                        return setTimeout(function () {
+                            loadStatuses().then(renderList);
+                        }, delay);
+                    });
+                }
+
+                function renderList() {
+                    var list = $('slList');
+                    list.innerHTML = '';
+
+                    if (config.SmartLibraries.length === 0) {
+                        list.appendChild(el('p', null, 'No smart libraries yet.'));
+                        return;
+                    }
+
+                    config.SmartLibraries.forEach(function (library) {
+                        var card = el('div', 'sl-card');
+                        var header = el('div', 'sl-card-header');
+                        header.appendChild(el('div', 'sl-card-name', library.Name));
+
+                        var status = statusFor(library);
+                        header.appendChild(el('span', 'sl-status ' + status.className, status.text));
+
+                        var edit = el('button', 'raised emby-button');
+                        edit.type = 'button';
+                        edit.setAttribute('is', 'emby-button');
+                        edit.appendChild(el('span', null, 'Edit'));
+                        edit.addEventListener('click', function () { openEditor(library); });
+                        header.appendChild(edit);
+
+                        var remove = el('button', 'raised emby-button');
+                        remove.type = 'button';
+                        remove.setAttribute('is', 'emby-button');
+                        remove.appendChild(el('span', null, 'Delete'));
+                        remove.addEventListener('click', function () { deleteLibrary(library); });
+                        header.appendChild(remove);
+
+                        card.appendChild(header);
+                        card.appendChild(el('div', 'sl-card-detail', 'Tags: ' + ((library.Tags || []).join(', ') || 'none')));
+                        card.appendChild(el('div', 'sl-card-detail', 'Shown: ' + (library.ScheduleEnabled
+                            ? formatDate(library.StartMonth, library.StartDay) + ' to ' + formatDate(library.EndMonth, library.EndDay) + ' each year'
+                            : 'All year')));
+                        card.appendChild(el('div', 'sl-card-detail', 'Users: ' + describeUsers(library.UserIds)));
+                        list.appendChild(card);
+                    });
+                }
+
+                function fillMonths(select) {
+                    select.innerHTML = monthNames.map(function (name, i) {
+                        return '<option value="' + (i + 1) + '">' + name + '</option>';
+                    }).join('');
+                }
+
+                function fillDays(monthSelect, daySelect, selectedDay) {
+                    var days = daysInMonth[parseInt(monthSelect.value, 10) - 1];
+                    var html = '';
+                    for (var d = 1; d <= days; d++) {
+                        html += '<option value="' + d + '">' + d + '</option>';
+                    }
+
+                    daySelect.innerHTML = html;
+                    daySelect.value = String(Math.min(selectedDay || 1, days));
+                }
+
+                function updateScheduleFields() {
+                    $('slScheduleFields').classList.toggle('hide', !$('slScheduleEnabled').checked);
+                }
+
+                function renderTagChips() {
+                    var chips = $('slTagChips');
+                    chips.innerHTML = '';
+                    editingTags.forEach(function (tag) {
+                        var chip = el('span', 'sl-chip', tag);
+                        var remove = el('button', null, '×');
+                        remove.type = 'button';
+                        remove.title = 'Remove ' + tag;
+                        remove.addEventListener('click', function () {
+                            editingTags = editingTags.filter(function (t) { return t !== tag; });
+                            renderTagChips();
+                        });
+                        chip.appendChild(remove);
+                        chips.appendChild(chip);
+                    });
+
+                    var options = $('slTagOptions');
+                    options.innerHTML = '';
+                    availableTags.forEach(function (tag) {
+                        if (editingTags.indexOf(tag) === -1) {
+                            var option = document.createElement('option');
+                            option.value = tag;
+                            options.appendChild(option);
+                        }
+                    });
+                }
+
+                function addTag() {
+                    var input = $('slTagInput');
+                    var value = input.value.trim();
+                    if (!value) {
+                        return;
+                    }
+
+                    var match = availableTags.find(function (t) { return t.toLowerCase() === value.toLowerCase(); });
+                    if (!match) {
+                        Dashboard.alert('No movie or show has the tag "' + value + '". Add the tag to some items first, then pick it here.');
+                        return;
+                    }
+
+                    if (editingTags.indexOf(match) === -1) {
+                        editingTags.push(match);
+                    }
+
+                    input.value = '';
+                    renderTagChips();
+                }
+
+                function renderUsers(selectedIds) {
+                    var container = $('slUsers');
+                    container.innerHTML = '';
+                    var selected = (selectedIds || []).map(normalizeId);
+                    users.forEach(function (user) {
+                        var label = el('label', 'emby-checkbox-label');
+                        var input = document.createElement('input');
+                        input.type = 'checkbox';
+                        input.setAttribute('is', 'emby-checkbox');
+                        input.setAttribute('data-user-id', user.Id);
+                        input.checked = selected.indexOf(normalizeId(user.Id)) !== -1;
+                        label.appendChild(input);
+                        label.appendChild(el('span', null, user.Name));
+                        var row = el('div', 'checkboxContainer');
+                        row.appendChild(label);
+                        container.appendChild(row);
+                    });
+                }
+
+                function renderImageSection() {
+                    var saved = editing && config.SmartLibraries.some(function (l) { return normalizeId(l.Id) === normalizeId(editing.Id); });
+                    var status = saved ? statuses[normalizeId(editing.Id)] : null;
+                    var available = !!(status && status.PlaceholderId);
+
+                    $('slImageSection').classList.toggle('hide', !available);
+                    $('slImageUnavailable').classList.toggle('hide', available);
+                    if (!available) {
+                        $('slImageUnavailable').textContent = saved
+                            ? 'The library is still being created. Reopen this editor in a few seconds to set its cover image.'
+                            : 'Save the library first to set its cover image.';
+                        return;
+                    }
+
+                    $('slImageDescription').textContent = status.HasCustomImage
+                        ? 'Using your uploaded image.'
+                        : 'Using artwork from a random matching movie or show, changed daily (see Scheduled Tasks).';
+                    $('slImageRemove').disabled = !status.HasCustomImage;
+
+                    var preview = $('slImagePreview');
+                    preview.classList.remove('hide');
+                    preview.onerror = function () { preview.classList.add('hide'); };
+                    preview.src = ApiClient.getUrl('Items/' + status.PlaceholderId + '/Images/Primary', { maxWidth: 640, cb: Date.now() });
+                }
+
+                function openEditor(library) {
+                    editing = library
+                        ? JSON.parse(JSON.stringify(library))
+                        : { Id: newGuid(), Name: '', Enabled: true, Tags: [], ScheduleEnabled: false, StartMonth: 10, StartDay: 1, EndMonth: 10, EndDay: 31, UserIds: [] };
+
+                    $('slEditTitle').textContent = library ? 'Edit ' + library.Name : 'New smart library';
+                    $('slName').value = editing.Name;
+                    $('slEnabled').checked = editing.Enabled !== false;
+                    editingTags = (editing.Tags || []).slice();
+                    $('slTagInput').value = '';
+                    renderTagChips();
+
+                    $('slScheduleEnabled').checked = editing.ScheduleEnabled === true;
+                    $('slStartMonth').value = String(editing.StartMonth || 1);
+                    fillDays($('slStartMonth'), $('slStartDay'), editing.StartDay);
+                    $('slEndMonth').value = String(editing.EndMonth || 12);
+                    fillDays($('slEndMonth'), $('slEndDay'), editing.EndDay);
+                    updateScheduleFields();
+
+                    renderUsers(editing.UserIds);
+                    $('slImageFile').value = '';
+                    renderImageSection();
+
+                    $('slListView').classList.add('hide');
+                    $('slEditForm').classList.remove('hide');
+                    window.scrollTo(0, 0);
+                }
+
+                function closeEditor() {
+                    editing = null;
+                    $('slEditForm').classList.add('hide');
+                    $('slListView').classList.remove('hide');
+                }
+
+                function saveConfig(libraries) {
+                    Dashboard.showLoadingMsg();
+                    return ApiClient.getPluginConfiguration(pluginId).then(function (latest) {
+                        latest.SmartLibraries = libraries;
+                        return ApiClient.updatePluginConfiguration(pluginId, latest).then(function (result) {
+                            config = latest;
+                            Dashboard.processPluginConfigurationUpdateResult(result);
+                            renderList();
+                            scheduleStatusRefresh();
+                            return true;
+                        });
+                    }).catch(function () {
+                        Dashboard.hideLoadingMsg();
+                        Dashboard.alert('Failed to save Smart Libraries settings.');
+                        return false;
+                    });
+                }
+
+                function validate(library) {
+                    if (!library.Name) {
+                        return 'Enter a name.';
+                    }
+
+                    if (/[\\/:*?"<>|]/.test(library.Name)) {
+                        return 'Library names can\'t contain any of these characters: \\ / : * ? " < > |';
+                    }
+
+                    if (library.Tags.length === 0) {
+                        return 'Add at least one tag.';
+                    }
+
+                    var lower = library.Name.toLowerCase();
+                    var duplicate = config.SmartLibraries.some(function (l) {
+                        return normalizeId(l.Id) !== normalizeId(library.Id) && (l.Name || '').toLowerCase() === lower;
+                    });
+                    if (duplicate) {
+                        return 'Another smart library is already called "' + library.Name + '".';
+                    }
+
+                    return null;
+                }
+
+                function checkLibraryNameFree(library) {
+                    // A smart library can't share a name with one of the server's other libraries.
+                    var placeholderIds = Object.keys(statuses).map(function (k) { return normalizeId(statuses[k].PlaceholderId); });
+                    return ApiClient.getJSON(ApiClient.getUrl('Library/VirtualFolders')).then(function (folders) {
+                        var clash = folders.some(function (f) {
+                            return placeholderIds.indexOf(normalizeId(f.ItemId)) === -1 && (f.Name || '').toLowerCase() === library.Name.toLowerCase();
+                        });
+                        return clash ? 'There is already a library called "' + library.Name + '".' : null;
+                    });
+                }
+
+                function onSubmit(e) {
+                    e.preventDefault();
+
+                    var library = {
+                        Id: editing.Id,
+                        Name: $('slName').value.trim(),
+                        Enabled: $('slEnabled').checked,
+                        Tags: editingTags.slice(),
+                        ScheduleEnabled: $('slScheduleEnabled').checked,
+                        StartMonth: parseInt($('slStartMonth').value, 10),
+                        StartDay: parseInt($('slStartDay').value, 10),
+                        EndMonth: parseInt($('slEndMonth').value, 10),
+                        EndDay: parseInt($('slEndDay').value, 10),
+                        UserIds: Array.prototype.map.call(page.querySelectorAll('#slUsers input:checked'), function (input) {
+                            return input.getAttribute('data-user-id');
+                        })
+                    };
+
+                    var error = validate(library);
+                    if (error) {
+                        Dashboard.alert(error);
+                        return;
+                    }
+
+                    checkLibraryNameFree(library).then(function (nameError) {
+                        if (nameError) {
+                            Dashboard.alert(nameError);
+                            return;
+                        }
+
+                        var libraries = config.SmartLibraries.filter(function (l) { return normalizeId(l.Id) !== normalizeId(library.Id); });
+                        var index = config.SmartLibraries.findIndex(function (l) { return normalizeId(l.Id) === normalizeId(library.Id); });
+                        libraries.splice(index === -1 ? libraries.length : index, 0, library);
+
+                        saveConfig(libraries).then(function (saved) {
+                            if (saved) {
+                                closeEditor();
+                            }
+                        });
+                    });
+                }
+
+                function deleteLibrary(library) {
+                    if (!window.confirm('Delete the smart library "' + library.Name + '"? Its library is removed from Jellyfin. Your movies and shows are not affected.')) {
+                        return;
+                    }
+
+                    saveConfig(config.SmartLibraries.filter(function (l) { return normalizeId(l.Id) !== normalizeId(library.Id); }));
+                }
+
+                function uploadImage() {
+                    var file = $('slImageFile').files[0];
+                    if (!file) {
+                        Dashboard.alert('Choose an image file first.');
+                        return;
+                    }
+
+                    if (['image/jpeg', 'image/png', 'image/webp'].indexOf(file.type) === -1) {
+                        Dashboard.alert('Only JPEG, PNG and WebP images are supported.');
+                        return;
+                    }
+
+                    if (file.size > 10 * 1024 * 1024) {
+                        Dashboard.alert('Images must be 10 MB or smaller.');
+                        return;
+                    }
+
+                    var reader = new FileReader();
+                    reader.onload = function () {
+                        Dashboard.showLoadingMsg();
+                        ApiClient.ajax({
+                            type: 'POST',
+                            url: ApiClient.getUrl('SmartLibraries/' + editing.Id + '/Image'),
+                            data: JSON.stringify({ MimeType: file.type, Data: reader.result.split(',')[1] }),
+                            contentType: 'application/json'
+                        }).then(function () {
+                            $('slImageFile').value = '';
+                            return loadStatuses();
+                        }).then(function () {
+                            Dashboard.hideLoadingMsg();
+                            renderImageSection();
+                        }).catch(function () {
+                            Dashboard.hideLoadingMsg();
+                            Dashboard.alert('Failed to upload the image.');
+                        });
+                    };
+                    reader.readAsDataURL(file);
+                }
+
+                function removeImage() {
+                    Dashboard.showLoadingMsg();
+                    ApiClient.ajax({
+                        type: 'DELETE',
+                        url: ApiClient.getUrl('SmartLibraries/' + editing.Id + '/Image')
+                    }).then(function () {
+                        return loadStatuses();
+                    }).then(function () {
+                        Dashboard.hideLoadingMsg();
+                        renderImageSection();
+                    }).catch(function () {
+                        Dashboard.hideLoadingMsg();
+                        Dashboard.alert('Failed to remove the image.');
+                    });
+                }
+
+                fillMonths($('slStartMonth'));
+                fillMonths($('slEndMonth'));
+                $('slStartMonth').addEventListener('change', function () { fillDays($('slStartMonth'), $('slStartDay'), parseInt($('slStartDay').value, 10)); });
+                $('slEndMonth').addEventListener('change', function () { fillDays($('slEndMonth'), $('slEndDay'), parseInt($('slEndDay').value, 10)); });
+                $('slScheduleEnabled').addEventListener('change', updateScheduleFields);
+                $('slTagAdd').addEventListener('click', addTag);
+                $('slTagInput').addEventListener('keydown', function (e) {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        addTag();
+                    }
+                });
+                $('slAdd').addEventListener('click', function () { openEditor(null); });
+                $('slCancel').addEventListener('click', closeEditor);
+                $('slEditForm').addEventListener('submit', onSubmit);
+                $('slImageUpload').addEventListener('click', uploadImage);
+                $('slImageRemove').addEventListener('click', removeImage);
+
+                loadAll();
+            }());
+        </script>
+    </div>
+</body>
+</html>

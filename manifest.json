@@ -1,0 +1,11 @@
+[
+    {
+        "guid": "f8efb833-3907-442c-a783-c922fc9a7d08",
+        "name": "Smart Libraries",
+        "description": "Create smart libraries that show the movies and TV shows carrying any of a set of tags. Each smart library appears as its own library on every Jellyfin client, can be limited to a yearly date range (e.g. October for Halloween) and to specific users, and has a cover image that is either uploaded or taken from its own movies and shows.",
+        "overview": "Seasonal, tag-filtered libraries such as Halloween and Christmas",
+        "owner": "DylanS97",
+        "category": "General",
+        "versions": []
+    }
+]
