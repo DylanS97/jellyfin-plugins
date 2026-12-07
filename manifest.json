@@ -232,5 +232,41 @@
                 "timestamp": "2026-04-29T17:14:51Z"
             }
         ]
+    },
+    {
+        "guid": "f1d7a83d-9ed7-4699-ae47-64c74b632f8b",
+        "name": "User Themes",
+        "description": "Keep a library of custom CSS themes and switch the server-wide Branding custom CSS between them in one click. Any user can also be given their own theme, which replaces the global custom CSS for that user only. Admins can preview a theme on their own account before using it.",
+        "overview": "Saved custom CSS themes, switchable globally or set per user",
+        "owner": "DylanS97",
+        "category": "General",
+        "versions": [
+            {
+                "version": "1.0.0.0",
+                "changelog": "",
+                "targetAbi": "12.0.0.0",
+                "sourceUrl": "https://github.com/DylanS97/server-side-user-theme-override/releases/download/v1.0.0.0/user-themes_1.0.0.0.zip",
+                "checksum": "baf00d4ab4798d21a64688b00ef212a3",
+                "timestamp": "2026-10-24T02:10:51Z"
+            }
+        ]
+    },
+    {
+        "guid": "f8efb833-3907-442c-a783-c922fc9a7d08",
+        "name": "Smart Libraries",
+        "description": "Create smart libraries that show the movies and TV shows carrying any of a set of tags. Each smart library appears as its own library on every Jellyfin client, can be limited to a yearly date range (e.g. October for Halloween) and to specific users, and has a cover image that is either uploaded or taken from its own movies and shows.",
+        "overview": "Seasonal, tag-filtered libraries such as Halloween and Christmas",
+        "owner": "DylanS97",
+        "category": "General",
+        "versions": [
+            {
+                "version": "1.0.0.4",
+                "changelog": "",
+                "targetAbi": "12.0.0.0",
+                "sourceUrl": "https://github.com/DylanS97/smart-library-plugin/releases/download/v1.0.0.4/smart-libraries_1.0.0.4.zip",
+                "checksum": "8c621dfb25e0d4c373d72b8356c6d16d",
+                "timestamp": "2026-10-24T01:54:21Z"
+            }
+        ]
     }
 ]
